@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тайный Санта 🎅</title>
+<style>
+:root{--bg:#f7f3ed;--card:#fff;--ink:#272522;--muted:#77716a;--accent:#a52f3b;--gold:#c49a50}
+*{box-sizing:border-box} body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#fff 0,#f7f3ed 55%,#eee5d9 100%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);display:grid;place-items:center;padding:22px}
+main{width:min(100%,470px);background:var(--card);border:1px solid #eee4d9;border-radius:24px;padding:28px;box-shadow:0 18px 55px #49351b18;text-align:center}
+.snow{font-size:35px}h1{font-family:Georgia,serif;font-size:34px;margin:8px 0 6px;color:#842631}p{color:var(--muted);line-height:1.5;margin:8px 0 20px}
+label{display:block;text-align:left;font-weight:650;margin:18px 0 8px}
+select,input{width:100%;padding:14px;border:1px solid #ddd2c7;border-radius:12px;background:#fff;font-size:16px;color:var(--ink)}
+button{width:100%;border:0;border-radius:12px;padding:14px 18px;background:var(--accent);color:white;font-size:16px;font-weight:700;margin-top:14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eee8e1;color:#453d36}
+.result{margin-top:20px;padding:22px 14px;border-radius:16px;background:#fbf5ec;border:1px dashed #d8bd91;display:none}
+.result small{display:block;color:var(--muted);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.result strong{display:block;font-family:Georgia,serif;font-size:32px;color:#842631;margin-top:8px}
+.status{font-size:14px;color:var(--muted);margin-top:18px}
+.notice{font-size:12px;margin-top:20px;padding-top:16px;border-top:1px solid #eee7df}
+#again{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="snow">🎄 🎁 🎅</div>
+  <h1>Тайный Санта</h1>
+  <p>Өз есіміңді таңда да, саған кім түскенін жеке көр. Әр адамға бір ғана алушы беріледі, ешкім өзіне түспейді және алушылар қайталанбайды.</p>
+  <label for="person">Сен кімсің?</label>
+  <select id="person">
+    <option value="">Есіміңді таңда</option>
+    <option>Жибек</option><option>Асем</option><option>Бекзат</option><option>Мейрбек</option>
+  </select>
+  <button id="draw">Менің Санта сыйлығымды көрсету ✨</button>
+  <section class="result" id="result" aria-live="polite">
+    <small>Саған сыйлық беретін адам емес, сен сыйлық беретін адам:</small>
+    <strong id="recipient"></strong>
+    <p>Бұл есімді құпия сақта! 🤫</p>
+  </section>
+  <div class="status" id="status">Әзірге ешкім өз нәтижесін ашқан жоқ.</div>
+  <button class="secondary" id="again">Басқа қатысушы кіреді</button>
+  <p class="notice">Құпиялылық үшін телефонды келесі адамға бермес бұрын нәтижені жауып қойыңыз. Бұл нұсқа бір құрылғыда, бір браузерде кезекпен қолдануға арналған.</p>
+</main>
+<script>
+const names=["Жибек","Асем","Бекзат","Мейрбек"];
+const KEY="secretSantaAssignments_v1";
+const SEEN="secretSantaSeen_v1";
+const $=id=>document.getElementById(id);
+function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
+function makeDraw(){
+  let shuffled;
+  do { shuffled=[...names].sort(()=>Math.random()-0.5); }
+  while(shuffled.some((n,i)=>n===names[i]));
+  return Object.fromEntries(names.map((n,i)=>[n,shuffled[i]]));
+}
+function getAssignments(){
+  let a=load(KEY,null);
+  if(!a || names.some(n=>!a[n]) || new Set(Object.values(a)).size!==4 || names.some(n=>a[n]===n)){
+    a=makeDraw();localStorage.setItem(KEY,JSON.stringify(a));localStorage.setItem(SEEN,"[]");
+  }
+  return a;
+}
+function updateStatus(){
+ const seen=load(SEEN,[]);
+ $("status").textContent=`Нәтижесін ашқан қатысушылар: ${seen.length}/4`;
+}
+$("draw").addEventListener("click",()=>{
+ const person=$("person").value;
+ if(!person){alert("Алдымен өз есіміңді таңда.");return;}
+ const assignments=getAssignments(), seen=load(SEEN,[]);
+ if(seen.includes(person)){
+   alert("Бұл қатысушы өз нәтижесін бұған дейін ашқан.");
+   return;
+ }
+ $("recipient").textContent=assignments[person];
+ $("result").style.display="block";
+ seen.push(person);localStorage.setItem(SEEN,JSON.stringify(seen));
+ $("draw").disabled=true;$("person").disabled=true;$("again").style.display="block";
+ updateStatus();
+});
+$("again").addEventListener("click",()=>{
+ $("result").style.display="none";$("recipient").textContent="";
+ $("person").value="";$("person").disabled=false;$("draw").disabled=false;
+ $("again").style.display="none";
+});
+updateStatus();
+</script>
+</body>
+</html>
